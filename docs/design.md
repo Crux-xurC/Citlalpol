@@ -223,7 +223,7 @@ citl digest <ref> refuse [--why "…"]                    #   … refused on pur
 citl residual <name>                                    # keep the last small table (no dot in the name)
 ```
 
-**The small table.** `citl swallow` reads the records in the range, keeps only the refused attempts, and groups them by destination
+**The small table.** `citl swallow` reads the records in the range (by default the last run `citl run` started, even when nothing in it was refused: an older run's table must not pass for this one's), keeps only the refused attempts, and groups them by destination
 (the name or IPv4 address, the port — `-` when it was stopped at the DNS question —, the protocol). One row a destination: an id (`1`,
 `2` …), the destination, the port, the protocol, where it stopped (`dns` / `connect`), how many times, the `access.json` that applied
 (by its name), the command that tried and its executable (the most frequent; the command is what the process said of itself — "The

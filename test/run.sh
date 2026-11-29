@@ -207,7 +207,7 @@ mk sw <<'J'
 { "destinations": [
     { "host": "upload.sw.test", "do": "refuse", "why": "never" } ] }
 J
-"$C" run sw -- sh -c 'curl -sS -m5 http://pong.citlalpol.test/ping; curl -sS -m5 http://pong.citlalpol.test/ping; curl -sS -m5 --noproxy "*" http://dns-only.sw.test/' >/dev/null 2>&1
+"$C" run sw -- sh -c 'curl -sS -m5 http://pong.citlalpol.test/ping; curl -sS -m5 http://pong.citlalpol.test/ping; curl -sS -m5 --noproxy "*" http://dns-only.sw.test/; curl -sS -m5 --noproxy "*" http://upload.sw.test/' >/dev/null 2>&1
 t="$("$C" swallow 2>/dev/null)"
 row() { printf '%s\n' "$t" | awk -F'\t' -v h="$1" -v p="$2" '$2 == h && $3 == p'; }
 check "swallow: the last run's refused attempts, one row a destination (twice -> count 2)" \
@@ -215,6 +215,7 @@ check "swallow: the last run's refused attempts, one row a destination (twice ->
 check "...stopped at the DNS question: no port, stopped dns" '[[ "$(row dns-only.sw.test - | cut -f5)" == dns ]]'
 check "...written to the runtime as a table cat reads (header, tabs)" \
   '[ "$(cat "$CITLALPOL_RUNTIME/swallow/last.tsv")" = "$t" ] && sed -n 2p "$CITLALPOL_RUNTIME/swallow/last.tsv" | grep -q "^id	host	port"'
+check "...refused at the DNS question by a declared refuse: the declared why is in the record" '[[ "$(row upload.sw.test - | cut -f11)" == *": never" ]]'
 pid_="$(row pong.citlalpol.test 80 | cut -f1)"
 dns_="$(row dns-only.sw.test - | cut -f1)"
 check "swallow, digest and residual are refused inside the wall" \
@@ -239,6 +240,10 @@ check "citl read: the digested destination is in force (pong)" '[ "$out" = pong 
 "$C" run sw -- sh -c "echo '{ \"destinations\": [] }' > '$work/sw/access.json'" 2>/dev/null
 check "the project's file changed by something else: digest refuses" '! "$C" digest other.sw.test pass --name sw 2>/dev/null'
 "$C" read "$work/sw/access.json" sw >/dev/null
+rid="$("$C" run sw -- true 2>&1 >/dev/null | sed -n 's/^citl: run \([^ ]*\).*/\1/p')"
+t="$("$C" swallow 2>"$work/sw-err")"
+check "swallow after a run with nothing refused: that run, an empty table, said so (not an older run's table)" \
+  '[[ -n "$rid" && "$(printf "%s\n" "$t" | head -1)" == *"run=$rid "* && "$(printf "%s\n" "$t" | wc -l)" == 2 ]] && grep -q "nothing was refused in run=$rid" "$work/sw-err"'
 
 echo "runs, walls without a run, the door"
 check "citl log --run picks one run" '[ "$("$C" log --json | head -1 | python3 -c "import json,sys; print(json.loads(sys.stdin.read())[\"run\"])" | xargs -I{} "$C" log --json --run {} | wc -l)" -ge 1 ]'

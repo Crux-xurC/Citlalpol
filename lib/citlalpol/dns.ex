@@ -29,7 +29,7 @@ defmodule Citlalpol.Dns do
             {reply(q, 3, []), Map.merge(base, %{"decision" => "refuse", "why" => "#{q.name} is not in access.json #{inspect(name)}"})}
 
           entry["do"] != "pass" ->
-            {reply(q, 3, []), Map.merge(base, %{"decision" => "refuse", "rule" => Access.rule(entry), "why" => "refused by access.json #{inspect(name)}"})}
+            {reply(q, 3, []), Map.merge(base, %{"decision" => "refuse", "rule" => Access.rule(entry), "why" => "refused by access.json #{inspect(name)}" <> if(entry["why"], do: ": #{entry["why"]}", else: "")})}
 
           q.qtype == 1 ->
             ip = Fake.ip(q.name)

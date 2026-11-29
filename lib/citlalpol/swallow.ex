@@ -43,9 +43,11 @@ defmodule Citlalpol.Swallow do
       if o[:run] || o[:label] || o[:since] do
         {o, range_text(o)}
       else
-        case refused |> Enum.filter(& &1["run"]) |> List.last() do
+        # the last run citl run started, refused attempts or not (an older run's table would pass for this one's);
+        # the runtime is cleared at a reboot, and then the last run in the records is the last known
+        case last_run() || (refused |> Enum.filter(& &1["run"]) |> List.last() |> then(&(&1 && &1["run"]))) do
           nil -> {o, "the last run"}
-          r -> {Map.put(o, :run, r["run"]), "run=#{r["run"]}"}
+          run -> {Map.put(o, :run, run), "run=#{run}"}
         end
       end
 
@@ -91,6 +93,16 @@ defmodule Citlalpol.Swallow do
     File.rename!(last_file() <> ".tmp", last_file())
     IO.write(text)
     if rows == [], do: IO.puts(:stderr, "citl: nothing was refused in #{range}")
+  end
+
+  defp last_run do
+    case File.ls(Paths.runs()) do
+      {:ok, [_ | _] = ids} ->
+        ids |> Enum.max_by(&{File.stat!(Path.join(Paths.runs(), &1), time: :posix).mtime, &1})
+
+      _ ->
+        nil
+    end
   end
 
   defp opts([], o), do: o
