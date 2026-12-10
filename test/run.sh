@@ -8,7 +8,7 @@
 # else on PATH), Elixir, python3 and curl (nix develop gives the last three).
 set -u
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-C="$here/bin/citl"
+C="${CITLALPOL_TEST_BIN:-$here/bin/citl}"   # CITLALPOL_TEST_BIN=result/bin/citl: the Nix package
 runtime="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 work="$(mktemp -d)"
 export CITLALPOL_RUNTIME="$(mktemp -d "$runtime/citlalpol-test.XXXXXX")"

@@ -68,6 +68,11 @@ and forbidden (on PATH, beside this repository, or `CITLALPOL_FORBIDDEN`) with n
 (`CITLALPOL_ZOOZVE` or on PATH for `test/run.sh`). `test/run.sh` checks the two together without reaching
 the network (it also uses python3 and curl, both in `nix develop`).
 
+As a package: `nix build` (or `nix profile add github:Crux-xurC/Citlalpol`) gives `citl` with its own Elixir, named by
+`CITLALPOL_ELIXIR` rather than put on PATH, so a command `citl run` starts gets your PATH. forbidden and zoozve are not in it:
+they are found as above (on PATH; mict installs all three together). `CITLALPOL_TEST_BIN=$PWD/result/bin/citl test/run.sh`
+checks the package.
+
 **Version 0.1.0** (2026-11-25), a development release. **Status:** citld in Elixir: SOCKS5 and HTTP proxy requests (plain HTTP and CONNECT), programs that ignore the proxy
 (the catch-all and the wall's DNS), pass / `to` / refuse, labels, the records, `swallow` / `digest` / `residual`. Planned: records of UDP / ICMP — see docs/scope.md.
 

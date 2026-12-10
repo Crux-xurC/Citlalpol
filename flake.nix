@@ -13,8 +13,39 @@
       system = "x86_64-linux";
       pkgs = import nixpkgs { inherit system; };
       beamPackages = pkgs.beam.packages.erlang_27;
+
+      # The sources and a launcher: no Hex packages. Its Elixir is named by CITLALPOL_ELIXIR, not put on
+      # PATH, so a command `citl run` starts in the wall gets the caller's PATH. forbidden and zoozve are
+      # the person's (on PATH: mict puts them there), as without Nix. Nothing is written under the store:
+      # Citlalpol's own files are in the XDG directories (README, "Where things live").
+      citlalpol = pkgs.stdenvNoCC.mkDerivation {
+        pname = "citlalpol";
+        version = "0.1.0";
+        src = pkgs.lib.fileset.toSource {
+          root = ./.;
+          fileset = pkgs.lib.fileset.unions [ ./main.exs ./lib ./bin ];
+        };
+        nativeBuildInputs = [ pkgs.makeWrapper ];
+        installPhase = ''
+          mkdir -p $out/share/citlalpol $out/bin
+          cp -r main.exs lib bin $out/share/citlalpol/
+          makeWrapper $out/share/citlalpol/bin/citl $out/bin/citl \
+            --set CITLALPOL_ELIXIR ${beamPackages.elixir}/bin/elixir \
+            --set ELIXIR_ERL_OPTIONS "+fnu"
+        '';
+      };
     in
     {
+      packages.${system} = {
+        default = citlalpol;
+        inherit citlalpol;
+      };
+
+      apps.${system}.default = {
+        type = "app";
+        program = "${citlalpol}/bin/citl";
+      };
+
       devShells.${system}.default = pkgs.mkShell {
         buildInputs = [
           beamPackages.elixir
